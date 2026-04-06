@@ -258,7 +258,7 @@ export const Form: React.FC<FormProps> = (props) => {
         skipValidation,
       } = options || ({} as SubmitOptions)
 
-      const disableToast = disableSuccessStatusFromArgs ?? disableSuccessStatus
+      const disableSuccessToast = disableSuccessStatusFromArgs ?? disableSuccessStatus
 
       if (disabled) {
         if (e) {
@@ -278,11 +278,22 @@ export const Form: React.FC<FormProps> = (props) => {
       const hasFormSubmitAction =
         actionArg || typeof action === 'string' || typeof action === 'function'
 
-      if (redirect || disableToast || !hasFormSubmitAction) {
+      if (redirect || !hasFormSubmitAction) {
         // Do not show submitting toast, as the promise toast may never disappear under these conditions.
         // Instead, make successToast() or errorToast() throw toast.success / toast.error
         successToast = (data) => toast.success(data)
         errorToast = (data) => toast.error(data)
+      } else if (disableSuccessToast) {
+        const loadingToastID = toast.loading(t('general:submitting'))
+
+        successToast = () => {
+          toast.dismiss(loadingToastID)
+        }
+
+        errorToast = (data) => {
+          toast.dismiss(loadingToastID)
+          toast.error(data)
+        }
       } else {
         toast.promise(promise, {
           error: (data) => {
@@ -450,7 +461,7 @@ export const Form: React.FC<FormProps> = (props) => {
 
           if (redirect) {
             startRouteTransition(() => router.push(redirect))
-          } else if (!disableToast) {
+          } else if (!disableSuccessToast) {
             successToast(json.message || t('general:submissionSuccessful'))
           }
         } else {
